@@ -59,7 +59,10 @@ export function createPanel({ onSelect, onClose, onStatus, onNeedCode, isDemo })
     const first = agent.name.split(' ')[0];
     const e = document.createElement('div');
     e.className = 'empty';
-    e.innerHTML = `<b>Halo, gue ${first}</b>${agent.role}. Tanya soal ${agent.focus}.`;
+    const b = document.createElement('b');
+    b.textContent = `Halo, saya ${first}`;
+    e.appendChild(b);
+    e.append(`${agent.role}. Tanya soal ${agent.focus}.`);
     els.messages.appendChild(e);
     els.quick.innerHTML = '';
     for (const q of agent.quick) {

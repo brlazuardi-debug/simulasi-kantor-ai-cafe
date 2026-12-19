@@ -3,8 +3,8 @@ import { DIVISIONS, agentById, divisionById } from '../shared/roster.js';
 import { createStage } from './stage.js';
 import { createTags } from './tags.js';
 import { createPanel } from './panel.js';
-import { fetchConfig, getCode, setCode } from './chat.js';
-import { PITCH_X, PITCH_Z } from './office.js';
+import { fetchConfig, fetchCafeMetrics, simulateCafe, getCode, setCode } from './chat.js';
+import { PANTRY_POS } from './office.js';
 
 const $ = (id) => document.getElementById(id);
 const mobile = matchMedia('(max-width: 760px)');
@@ -52,7 +52,7 @@ function goTo(id) {
     stage.focus('overview');
     view = { kind: 'overview', id: null };
   } else if (id === 'pantry') {
-    stage.focus('room', PITCH_X, PITCH_Z);
+    stage.focus('room', PANTRY_POS.x, PANTRY_POS.z);
     view = { kind: 'pantry', id };
   } else {
     const r = rooms.get(id);
@@ -93,6 +93,7 @@ function selectAgent(id) {
   const agent = agentById(id);
   const c = byId.get(id);
   if (!agent || !c) return;
+  if (mobile.matches && simOpen) toggleSim(false);
   if (selectedId && selectedId !== id) byId.get(selectedId).selected = false;
 
   selectedId = id;
@@ -145,6 +146,94 @@ addEventListener('keydown', (e) => {
 addEventListener('resize', () => requestAnimationFrame(setInset));
 mobile.addEventListener?.('change', () => requestAnimationFrame(setInset));
 
+// ---------- simulator kafe live ----------
+const rp = (n) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
+const simBtn = $('btn-sim');
+const simDrawer = $('sim-drawer');
+const simBadge = $('sim-badge');
+let simOpen = false;
+let simBusy = false;
+
+function renderCafeMetrics(m) {
+  const { totals: t, liveShift: ls, stockAlertsCount, stockOpname, events } = m;
+  $('sim-sub').textContent = `${m.source} · Hari-${ls.day} (${ls.ordersCount} batch POS)`;
+  if (stockAlertsCount > 0) {
+    simBadge.hidden = false;
+    simBadge.textContent = `${stockAlertsCount} Audit`;
+  } else {
+    simBadge.hidden = true;
+  }
+
+  $('sim-kpis').innerHTML = [
+    ['Omzet Live', rp(t.omzet), `+${rp(ls.omzet)} hari ini`],
+    ['Laba Bersih', rp(t.netProfit), `Margin ${t.netMarginPct}% · EBITDA ${rp(t.ebitda)}`],
+    ['Volume Cup', `${t.cups.toLocaleString('id-ID')} cup`, `${t.snack.toLocaleString('id-ID')} snack · BEP 63/hari`],
+    ['Payback CAPEX', `${t.paybackMonths ?? '-'} bln`, `Sisa modal ${rp(t.paybackRemaining)}`],
+  ].map(([k, v, s]) => `<div class="sim-kpi"><span>${k}</span><strong>${v}</strong><small>${s}</small></div>`).join('');
+
+  const milk = stockOpname.find((s) => s.code === 'BHN-02');
+  const alertEl = $('sim-alert');
+  alertEl.classList.toggle('danger', stockAlertsCount > 0);
+  if (milk) {
+    alertEl.textContent = `${milk.code} Susu UHT: variance ${milk.variancePct > 0 ? '+' : ''}${milk.variancePct}% (rugi ${rp(milk.lossRp)}) · Status: ${milk.status}`;
+  }
+
+  const evEl = $('sim-events');
+  evEl.innerHTML = '';
+  for (const e of events.slice(0, 3)) {
+    const li = document.createElement('li');
+    li.textContent = `[${e.time}] ${e.text}`;
+    evEl.appendChild(li);
+  }
+}
+
+async function refreshMetrics() {
+  if (config.offline) {
+    $('sim-sub').textContent = 'Backend offline — jalankan npm run dev / npm start';
+    $('sim-alert').textContent = 'Simulator butuh server backend aktif di port 3001.';
+    return;
+  }
+  try {
+    renderCafeMetrics(await fetchCafeMetrics());
+  } catch (err) {
+    if (err.code === 401) showGate('Kode akses salah atau belum diisi.');
+  }
+}
+
+function toggleSim(force) {
+  simOpen = typeof force === 'boolean' ? force : !simOpen;
+  simDrawer.hidden = !simOpen;
+  simBtn.setAttribute('aria-expanded', String(simOpen));
+  if (simOpen) refreshMetrics();
+}
+
+simBtn.addEventListener('click', () => toggleSim());
+$('btn-sim-close').addEventListener('click', () => toggleSim(false));
+
+simDrawer.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-sim]');
+  if (!btn || simBusy || config.offline) return;
+  const kind = btn.dataset.sim;
+  const payloads = {
+    random: { action: 'order' },
+    rush: { action: 'order', tier1: 12, tier2: 8, tier3: 5, snack: 7 },
+    waste: { action: 'order', tier1: 0, tier2: 0, tier3: 0, snack: 0, milkWasteMl: 500 },
+    reset: { action: 'reset' },
+  };
+  simBusy = true;
+  for (const b of simDrawer.querySelectorAll('[data-sim]')) b.disabled = true;
+  try {
+    const m = await simulateCafe(payloads[kind]);
+    renderCafeMetrics(m);
+  } catch (err) {
+    if (err.code === 401) showGate('Kode akses salah atau belum diisi.');
+    else $('sim-alert').textContent = err.message;
+  } finally {
+    simBusy = false;
+    for (const b of simDrawer.querySelectorAll('[data-sim]')) b.disabled = false;
+  }
+});
+
 // ---------- gate kode akses ----------
 function showGate(msg) {
   $('gate').hidden = false;
@@ -164,6 +253,7 @@ $('gate-form').addEventListener('submit', async (e) => {
       setCode(code);
       $('gate').hidden = true;
       $('gate-input').value = '';
+      refreshMetrics();
       return;
     }
     showGate(r.status === 401 ? 'Kode salah.' : 'Server menolak. Coba lagi.');
@@ -180,14 +270,15 @@ $('gate-form').addEventListener('submit', async (e) => {
   const banner = $('banner');
   if (config.offline) {
     banner.hidden = false;
-    banner.textContent = 'Backend belum jalan. Jalankan "npm run dev" atau "npm start" agar chat bisa dipakai.';
+    banner.textContent = 'Backend belum jalan. Jalankan "npm run dev" atau "npm start" agar chat & simulator bisa dipakai.';
   } else if (config.demo) {
-    banner.textContent = 'Mode demo: server belum punya ANTHROPIC_API_KEY, jadi jawaban hanya contoh.';
+    banner.textContent = 'Mode demo: berjalan dengan data simulasi kafe live (tanpa koneksi LLM).';
   }
   banner.hidden = !(config.offline || (config.demo && selectedId));
   if (config.needsCode && !getCode()) showGate('');
+  else if (!config.offline) refreshMetrics();
 
-  // buka karyawan dari URL, mis. https://office.devan.my.id/#rina
+  // buka karyawan dari URL, mis. #coo
   const hash = decodeURIComponent(location.hash.slice(1));
   if (hash && byId.has(hash)) selectAgent(hash);
   else goTo('overview');

@@ -43,6 +43,34 @@ export async function fetchConfig() {
   }
 }
 
+export async function fetchCafeMetrics() {
+  const r = await fetch('/api/cafe/metrics', { headers: { 'x-access-code': getCode() } });
+  if (!r.ok) {
+    let msg = 'Gagal memuat data simulasi.';
+    try { msg = (await r.json()).error || msg; } catch { /* abaikan */ }
+    const err = new Error(msg);
+    err.code = r.status;
+    throw err;
+  }
+  return r.json();
+}
+
+export async function simulateCafe(payload) {
+  const r = await fetch('/api/cafe/simulate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-access-code': getCode() },
+    body: JSON.stringify(payload),
+  });
+  if (!r.ok) {
+    let msg = 'Gagal menjalankan simulasi.';
+    try { msg = (await r.json()).error || msg; } catch { /* abaikan */ }
+    const err = new Error(msg);
+    err.code = r.status;
+    throw err;
+  }
+  return r.json();
+}
+
 // Mengirim riwayat + pesan baru. Memanggil onText(potongan) saat streaming.
 // Melempar Error dengan .code === 401 bila kode akses salah.
 export async function streamChat(agentId, messages, { onText, signal }) {

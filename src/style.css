@@ -215,6 +215,45 @@ body.chatting #panel { transform: none; opacity: 1; pointer-events: auto; }
 .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(29, 36, 51, .12); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* ---------- Simulator Kafe Live ---------- */
+.sim-btn { --c: #059669; }
+.sim-badge {
+  font-style: normal; font-size: 10.5px; font-weight: 700;
+  background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 7px;
+}
+.sim-drawer {
+  position: fixed; top: 64px; left: 12px; width: min(410px, calc(100vw - 24px)); z-index: 5;
+  background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sim-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sim-head strong { display: block; font-size: 14px; font-weight: 800; }
+.sim-head small { display: block; font-size: 11.5px; color: var(--ink-soft); }
+.sim-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sim-kpi { background: #f5f7fb; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+.sim-kpi span { display: block; font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+.sim-kpi strong { display: block; font-size: 14px; font-weight: 800; margin: 2px 0; }
+.sim-kpi small { display: block; font-size: 10.5px; color: var(--ink-soft); }
+.sim-alert {
+  font-size: 12px; line-height: 1.4; padding: 8px 10px; border-radius: 10px;
+  background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-weight: 600;
+}
+.sim-alert.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.sim-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.sim-act {
+  border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px;
+  font-size: 12px; font-weight: 700; cursor: pointer; transition: background .12s, transform .12s;
+}
+.sim-act:hover:not(:disabled) { background: #f1f5fb; transform: translateY(-1px); }
+.sim-act:disabled { opacity: .5; cursor: default; }
+.sim-act.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sim-act.primary:hover:not(:disabled) { background: #3e69eb; }
+.sim-act.warn { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+.sim-act.ghost { color: var(--ink-soft); }
+.sim-events { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sim-events li { font-size: 11px; color: var(--ink-soft); background: #f8fafc; border-radius: 8px; padding: 5px 8px; }
+
 /* ---------- Mobile: panel jadi bottom sheet ---------- */
 @media (max-width: 760px) {
   #topbar { top: 8px; left: 8px; right: 8px; gap: 8px; }
@@ -222,6 +261,7 @@ body.chatting #panel { transform: none; opacity: 1; pointer-events: auto; }
   .brand { padding: 6px 10px 6px 8px; }
   #hint { display: none; }
   #banner { top: 56px; left: 8px; }
+  .sim-drawer { top: 56px; left: 8px; right: 8px; width: auto; max-height: calc(100dvh - 72px); overflow-y: auto; }
   #panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 62dvh; border-radius: 22px 22px 0 0;
     transform: translateY(105%);

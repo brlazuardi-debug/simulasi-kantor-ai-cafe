@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Kantor AI - kantor isometrik 3D berisi tim AI untuk digital agency",
+  "description": "Kantor AI - kantor isometrik 3D dan simulasi operasional F&B kafe rumahan",
   "scripts": {
     "dev": "concurrently -k -n api,web -c yellow,cyan \"node --watch server/index.js\" \"vite\"",
     "dev:web": "vite",

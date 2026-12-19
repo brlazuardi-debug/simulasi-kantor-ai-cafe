@@ -56,7 +56,7 @@ export async function delegate({ leader, messages, run, modelFor, maxTokens, sen
   const plan = parsePlan(planText, team);
 
   if (!plan.length) {
-    send({ t: '_Tidak ada yang perlu didelegasikan, gue kerjain sendiri._\n\n' });
+    send({ t: '_Tidak ada yang perlu didelegasikan, saya tangani langsung._\n\n' });
     await run({ model: modelFor(leader), system: buildSystemPrompt(leader), messages, maxTokens, onText: (t) => send({ t }) });
     return;
   }

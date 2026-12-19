@@ -1,5 +1,12 @@
-# Object file
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+*.log
 *.o
-
-# Ada Library Information
 *.ali

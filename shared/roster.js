@@ -1,17 +1,14 @@
-// Data publik: dipakai frontend (visual + UI) dan backend (validasi agentId).
-// System prompt ada di server/prompts.js (tidak ikut ke browser).
+// Data publik: dipakai frontend (visual 3D + UI) dan backend (validasi agentId).
+// Sistem Kantor Virtual AI F&B (Kafe Rumahan)
 
 export const SKIN = ['#f3d2b3', '#e3b48a', '#c98f62', '#a97047', '#8a5a38'];
 
 export const DIVISIONS = [
-  { id: 'proposal', name: 'Proposal Writer', short: 'Proposal', color: '#4f7cff', row: 0, col: 0 },
-  { id: 'ads', name: 'Ads Copywriter', short: 'Ads', color: '#ff8a3d', row: 0, col: 1 },
-  { id: 'social', name: 'Social Media', short: 'Social', color: '#ff5fa2', row: 0, col: 2 },
-  { id: 'qa', name: 'Web QA', short: 'QA', color: '#2fbf71', row: 1, col: 0 },
-  { id: 'dev', name: 'Developer Helper', short: 'Dev', color: '#8a5cf6', row: 1, col: 1 },
-  { id: 'reporting', name: 'Reporting', short: 'Report', color: '#14b8a6', row: 1, col: 2 },
-  { id: 'account', name: 'Account Manager', short: 'Account', color: '#f5b82e', row: 2, col: 0 },
-  { id: 'finance', name: 'Finance', short: 'Finance', color: '#64748b', row: 2, col: 1 },
+  { id: 'coo', name: 'COO & Lead Orchestrator', short: 'COO', color: '#2563eb', row: 0, col: 0 },
+  { id: 'bar_ops', name: 'Bar & Kitchen Ops', short: 'Bar & Dapur', color: '#ea580c', row: 0, col: 1 },
+  { id: 'supply_chain', name: 'Supply Chain & Auditor', short: 'Logistik & Audit', color: '#059669', row: 0, col: 2 },
+  { id: 'finance', name: 'Finance Controller', short: 'Keuangan', color: '#d97706', row: 1, col: 0 },
+  { id: 'data_eng', name: 'Data Engineer & Simulator', short: 'Data Eng', color: '#7c3aed', row: 1, col: 1 },
 ];
 
 // look: skin = index SKIN, hair = warna, style = short | long | bun, glasses, hijab = warna
@@ -20,86 +17,59 @@ const A = (id, division, name, gender, role, focus, look, quick, leader = false)
 });
 
 export const AGENTS = [
-  // ---------- Proposal Writer ----------
-  A('rina', 'proposal', 'Rina Wulandari', 'F', 'Head of Proposals', 'struktur proposal, review akhir, strategi penawaran',
-    { skin: 1, hair: '#2b1d16', style: 'bun', glasses: true },
-    ['Review draft proposal gue', 'Struktur proposal website company profile', 'Cara closing client yang ragu'], true),
-  A('bagas', 'proposal', 'Bagas Prasetyo', 'M', 'Client Research', 'riset calon klien, analisis brief, pain point',
-    { skin: 2, hair: '#1c1c1c', style: 'short' },
-    ['Analisis brief client ini', 'Pertanyaan discovery call', 'Riset bisnis klien dari deskripsi']),
-  A('siti', 'proposal', 'Siti Nurhaliza', 'F', 'Proposal Writer', 'narasi proposal, value proposition, bahasa penawaran',
-    { skin: 1, hair: '#000000', style: 'long', hijab: '#e8d5f2' },
-    ['Tulis pembuka proposal', 'Ubah bahasa proposal jadi lebih meyakinkan', 'Draft ringkasan eksekutif']),
-  A('dimas', 'proposal', 'Dimas Aryanto', 'M', 'Pricing & Scope', 'paket harga, scope of work, timeline, termin pembayaran',
-    { skin: 3, hair: '#2b2118', style: 'short', glasses: true },
-    ['Susun 3 paket harga website', 'Scope of work toko Shopify', 'Estimasi timeline project 6 minggu']),
-
-  // ---------- Ads Copywriter ----------
-  A('putri', 'ads', 'Putri Maharani', 'F', 'Head of Ads Copy', 'strategi copy iklan, review, angle kampanye',
-    { skin: 1, hair: '#3a2417', style: 'long' },
-    ['Review copy iklan gue', 'Angle iklan untuk produk baru', 'Struktur kampanye awareness ke konversi'], true),
-  A('fajar', 'ads', 'Fajar Nugroho', 'M', 'Meta Ads Copy', 'primary text, headline, hook Facebook/Instagram Ads',
-    { skin: 2, hair: '#1c1c1c', style: 'short' },
-    ['5 variasi primary text Meta Ads', 'Hook 3 detik untuk Reels Ads', 'Copy retargeting keranjang ditinggal']),
-  A('anisa', 'ads', 'Anisa Rahmawati', 'F', 'Google Ads Copy', 'headline & deskripsi RSA, keyword intent, ekstensi iklan',
-    { skin: 0, hair: '#000000', style: 'long', hijab: '#f7c6d9' },
-    ['15 headline RSA (maks 30 karakter)', 'Deskripsi iklan Google 90 karakter', 'Ide sitelink dan callout']),
-  A('yoga', 'ads', 'Yoga Pratama', 'M', 'Landing & CTA Tester', 'hook, CTA, copy landing page, ide A/B test',
-    { skin: 3, hair: '#2b1d16', style: 'short', glasses: true },
-    ['Copy hero landing page', 'Variasi CTA untuk A/B test', 'Kritik landing page gue']),
-
-  // ---------- Social Media ----------
-  A('dewi', 'social', 'Dewi Kartika', 'F', 'Head of Social', 'strategi konten, brand voice, review kalender',
-    { skin: 2, hair: '#5a3a22', style: 'bun' },
-    ['Review kalender konten gue', 'Tentukan brand voice klien F&B', 'Strategi konten 30 hari'], true),
-  A('raka', 'social', 'Raka Wijaya', 'M', 'Content Planner', 'kalender konten, pilar konten, jadwal posting',
-    { skin: 2, hair: '#1c1c1c', style: 'short' },
-    ['Kalender konten 1 minggu', 'Pilar konten untuk klinik kecantikan', 'Ide konten momen gajian']),
-  A('nadia', 'social', 'Nadia Safitri', 'F', 'Caption Writer', 'caption, copy carousel, CTA, hashtag',
-    { skin: 1, hair: '#2b1d16', style: 'long' },
-    ['5 caption santai untuk produk skincare', 'Copy carousel 7 slide', 'Caption promo akhir bulan']),
-  A('eko', 'social', 'Eko Saputra', 'M', 'Video Script', 'script Reels/TikTok, storyboard singkat, hook video',
-    { skin: 4, hair: '#101010', style: 'short', glasses: true },
-    ['Script Reels 30 detik', 'Ide konten behind the scene', '3 hook video untuk TikTok']),
-
-  // ---------- Web QA ----------
-  A('hendra', 'qa', 'Hendra Gunawan', 'M', 'QA Lead', 'checklist handover, prioritas bug, laporan QA',
-    { skin: 2, hair: '#222222', style: 'short', glasses: true },
-    ['Checklist QA sebelum handover', 'Prioritaskan daftar bug ini', 'Template laporan QA untuk client'], true),
-  A('laras', 'qa', 'Laras Ayuningtyas', 'F', 'Visual & Responsive QA', 'tampilan, responsive, konsistensi desain, typo',
-    { skin: 0, hair: '#3a2417', style: 'long' },
-    ['Checklist responsive mobile dan tablet', 'Cek konsistensi desain homepage', 'Daftar hal yang sering lupa dicek']),
-  A('andi', 'qa', 'Andi Kurniawan', 'M', 'Functional QA', 'form, checkout, pembayaran, email notifikasi, tracking',
-    { skin: 3, hair: '#1c1c1c', style: 'short' },
-    ['Skenario tes checkout Shopify', 'Tes form kontak dan email masuk', 'Cek pixel dan tracking']),
-  A('maya', 'qa', 'Maya Anggraini', 'F', 'Performance & SEO QA', 'kecepatan, Core Web Vitals, SEO teknis, gambar',
-    { skin: 1, hair: '#000000', style: 'long', hijab: '#cfe8d6' },
-    ['Kenapa website WordPress gue lambat?', 'Checklist SEO teknis sebelum launch', 'Optimasi gambar untuk Core Web Vitals']),
-
-  // ---------- Developer Helper ----------
-  A('arief', 'dev', 'Arief Setiawan', 'M', 'Tech Lead', 'arsitektur, pilihan solusi, review kode, troubleshooting berat',
+  // ---------- DIVISI 1: COO & Lead Orchestrator ----------
+  A('coo', 'coo', 'Bima Arya (COO)', 'M', 'Chief Operating Officer & Lead Architect',
+    'koordinasi 2 shift, kepatuhan modal 100jt, evaluasi performa 30 hari, keputusan eksekutif',
     { skin: 2, hair: '#1c1c1c', style: 'short', glasses: true },
-    ['Review kode snippet gue', 'Pilih Shopify atau WooCommerce untuk klien ini', 'Debug error 500 WordPress'], true),
-  A('citra', 'dev', 'Citra Lestari', 'F', 'WordPress & Elementor', 'WordPress, Elementor, WooCommerce, plugin, CSS Elementor',
-    { skin: 1, hair: '#000000', style: 'long', hijab: '#ffd9a8' },
-    ['CSS custom untuk tombol Elementor', 'Situs WordPress kena white screen', 'Setup WooCommerce ongkir Indonesia']),
-  A('bayu', 'dev', 'Bayu Firmansyah', 'M', 'Shopify Developer', 'Shopify theme, Liquid, metafield, app, checkout',
-    { skin: 3, hair: '#2b2118', style: 'short' },
-    ['Snippet Liquid tampilkan stok', 'Custom section Shopify', 'Metafield untuk spesifikasi produk']),
-  A('tari', 'dev', 'Tari Susanti', 'F', 'Webflow & Frontend', 'Webflow, JavaScript, CSS, animasi, embed, integrasi',
-    { skin: 2, hair: '#4a2c1a', style: 'bun' },
-    ['Interaksi Webflow scroll reveal', 'JS untuk hitung harga dinamis', 'Embed form ke Webflow']),
+    ['Evaluasi hari paling ramai vs paling sepi', 'Jadwal shift 08.30-23.00 & alur handover', 'Status sisa modal belum kembali & payback period'], true),
+  A('coo_asst', 'coo', 'Nadia Safitri', 'F', 'Operations Assistant',
+    'manajemen roster 2 shift (08.30-16.00 & 15.30-23.00), briefing harian, absensi',
+    { skin: 1, hair: '#2b1d16', style: 'bun' },
+    ['Susun jadwal shift 4 staf (2 FT + 2 PT)', 'Checklist operasional pembukaan 08.30', 'Prosedur handover shift sore 15.30']),
 
-  // ---------- Single ----------
-  A('kirana', 'reporting', 'Kirana Dewanti', 'F', 'Reporting Analyst', 'laporan bulanan, insight GA4 dan Ads, narasi data',
+  // ---------- DIVISI 2: Bar & Kitchen Ops ----------
+  A('bar_ops', 'bar_ops', 'Rian Pratama (Bar Ops)', 'M', 'Manajer Produksi Bar & Dapur',
+    'pre-batching milk base jug 2L, kecepatan layanan 35 dtk/cup, konversi snack 25%, kalibrasi & Cafiza',
+    { skin: 2, hair: '#2b1d16', style: 'short' },
+    ['Takaran pre-batching milk base jug 2 Liter', 'Alur kerja 35 detik/cup saat peak hour (18.00-22.00)', 'Strategi konversi snack dapur 25% di kasir'], true),
+  A('barista', 'bar_ops', 'Dimas Aryanto', 'M', 'Lead Barista & Espresso Specialist',
+    'kalibrasi espresso (18g in, 36g out, 26-29 dtk), backflush Cafiza jam 23.00, penggantian gasket 3-bulanan',
+    { skin: 3, hair: '#2b2118', style: 'short', glasses: true },
+    ['Formula kalibrasi espresso pagi 2 shot', 'Checklist backflush kimia Cafiza closing', 'Jadwal servis gasket & RO water filter']),
+  A('kitchen', 'bar_ops', 'Citra Lestari', 'F', 'Kitchen & Snack Specialist',
+    'konversi snack 25% (25 porsi/hari @Rp12.000, HPP Rp5.400), deep fryer 170-180C, kentang/cireng',
+    { skin: 1, hair: '#000000', style: 'long', hijab: '#ffd9a8' },
+    ['Standar porsi kentang goreng 150g', 'Kontrol suhu deep fryer 170-180C', 'Script upsell kasir untuk snack']),
+
+  // ---------- DIVISI 3: Supply Chain & Auditor ----------
+  A('supply_chain', 'supply_chain', 'Sari Melati (Auditor)', 'F', 'Manajer Logistik & Anti-Fraud',
+    'audit stok opname 3 harian, rekonsiliasi cup takeaway 30% vs POS, aturan susut >3%, deteksi kebocoran susu',
     { skin: 1, hair: '#2b1d16', style: 'long', glasses: true },
-    ['Ringkas data ini jadi laporan klien', 'Template laporan bulanan', 'Jelaskan penurunan traffic dengan bahasa awam']),
-  A('rizky', 'account', 'Rizky Ramadhan', 'M', 'Account Manager', 'komunikasi klien, update progres, revisi, deadline',
+    ['Hasil audit Susu UHT (-4.50%) & rugi Rp126.225', 'Protokol audit cup takeaway vs kotak cup rusak', 'Jadwal stock opname 5 bahan kritis'], true),
+  A('stock_auditor', 'supply_chain', 'Bagas Prasetyo', 'M', 'Inventory Controller',
+    'penimbangan fisik 5 bahan kritis (kopi, susu, gula aren, powder, cup), DB_BAHAN master harga, inbound receiving',
     { skin: 2, hair: '#1c1c1c', style: 'short' },
-    ['Draft update progres ke client', 'Balas client yang minta revisi terus', 'Follow-up client belum approve desain']),
-  A('melati', 'finance', 'Melati Handayani', 'F', 'Finance & Admin', 'invoice, termin, reminder tagihan, rekap',
+    ['Audit fisik biji kopi house blend', 'Cek harga satuan di 02_DB_BAHAN', 'Verifikasi penerimaan inbound bahan baku']),
+
+  // ---------- DIVISI 4: Finance Controller ----------
+  A('finance', 'finance', 'Hendra Wijaya (Finance)', 'M', 'Manajer Keuangan & Akuntansi',
+    'sistem 3 rekening, transfer sinking fund Rp3jt tgl 1, selisih kas laci Rp0, BEP Tunai 47 & Penuh 63 cup',
+    { skin: 2, hair: '#222222', style: 'short', glasses: true },
+    ['Alur sistem 3 rekening bank kafe', 'Analisis BEP Tunai 47 cup vs BEP Penuh 63 cup', 'Laporan laba bersih Rp13.000.000 & EBITDA Rp16.000.000'], true),
+  A('cashier', 'finance', 'Melati Handayani', 'F', 'Supervisor Kasir & Rekonsiliasi Kas',
+    'penutupan kasir jam 23.00, uang tunai seharusnya = tunai - kas kecil, selisih kas Rp0, rekap QRIS vs Tunai',
     { skin: 0, hair: '#000000', style: 'long', hijab: '#d9e2f2' },
-    ['Draft invoice termin pertama', 'Pesan sopan menagih pembayaran telat', 'Rekap tagihan bulanan']),
+    ['Berita acara tutup laci kasir selisih Rp0', 'Alokasi pengeluaran kas kecil / petty cash', 'Rekap settlement QRIS harian']),
+
+  // ---------- DIVISI 5: Data Engineer & Simulator ----------
+  A('data_eng', 'data_eng', 'Fahmi Rasyid (Data Eng)', 'M', 'Arsitek Sistem Excel & Simulator Python',
+    'file Sistem_Operasional_Kafe_Rumahan.xlsx, live formulas 6 sheet, script openpyxl, simulasi 30 hari omzet 45.6jt',
+    { skin: 3, hair: '#1c1c1c', style: 'short', glasses: true },
+    ['Struktur 6 sheet Excel & rumus live', 'Rekapitulasi 30 hari omzet Rp45.600.000', 'Verifikasi formula tidak ada error'], true),
+  A('bi_analyst', 'data_eng', 'Kirana Dewanti', 'F', 'Simulation Analyst',
+    'analisis pola penjualan weekday vs weekend, tracking HPP 42.54%, verifikasi rumus VLOOKUP & SUMIF',
+    { skin: 1, hair: '#2b1d16', style: 'long' },
+    ['Pola penjualan weekday vs weekend', 'Audit formula VLOOKUP di 03_RESEP_HPP', 'Validasi tracker pengembalian modal di Sheet 6']),
 ];
 
 export const agentById = (id) => AGENTS.find((a) => a.id === id);

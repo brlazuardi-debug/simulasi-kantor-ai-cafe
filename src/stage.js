@@ -68,8 +68,8 @@ export function createStage(canvas) {
     H = canvas.clientHeight || window.innerHeight;
     renderer.setSize(W, H, false);
     const aspect = W / H;
-    // zoom agar seluruh kantor muat
-    cam.fit = Math.min(VIEW_H / 19.5, (VIEW_H * aspect) / 27);
+    // zoom agar seluruh kantor 3x2 muat rapi
+    cam.fit = Math.min(VIEW_H / 14.5, (VIEW_H * aspect) / 25.5);
     cam.min = cam.fit * 0.92;
     cam.goalZoom = clamp(cam.goalZoom, cam.min, cam.max);
   };

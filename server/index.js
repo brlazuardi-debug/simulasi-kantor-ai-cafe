@@ -8,16 +8,17 @@ import { agentById } from '../shared/roster.js';
 import { buildSystemPrompt } from './prompts.js';
 import { isLocal, streamLocal, localBase } from './local.js';
 import { delegate, wantsDelegation } from './delegate.js';
+import { getCafeMetrics, simulateOrder, resetCafeState } from './cafeState.js';
 
 // ---------- Konfigurasi (lihat .env.example) ----------
 const PORT = Number(process.env.PORT || 3001);
 const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 const ACCESS_CODE = process.env.ACCESS_CODE || '';
-const MODEL_LEADER = process.env.MODEL_LEADER || 'claude-sonnet-5-5';
+const MODEL_LEADER = process.env.MODEL_LEADER || 'claude-sonnet-4-5';
 const MODEL_TEAM = process.env.MODEL_TEAM || 'claude-haiku-4-5-20251001';
 const MAX_TOKENS = Number(process.env.MAX_TOKENS || 1500);
-const RATE_PER_MINUTE = Number(process.env.RATE_PER_MINUTE || 15);
-const DAILY_MAX_REQUESTS = Number(process.env.DAILY_MAX_REQUESTS || 300);
+const RATE_PER_MINUTE = Number(process.env.RATE_PER_MINUTE || 30);
+const DAILY_MAX_REQUESTS = Number(process.env.DAILY_MAX_REQUESTS || 500);
 const MAX_HISTORY = 20;
 const MAX_CHARS = 4000;
 
@@ -84,14 +85,47 @@ function cleanMessages(raw) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rp = (n) => `Rp${Math.round(n).toLocaleString('id-ID')}`;
 
-function demoReply(agent, lastUser) {
+function demoReply(agent, lastUser, metrics) {
+  const { totals: t, liveShift: ls, baseline: b, stockOpname } = metrics;
+  const milk = stockOpname.find((s) => s.code === 'BHN-02');
+  const first = agent.name.split(' ')[0];
+
+  const byDivision = {
+    coo: [
+      `- **Akumulasi Omzet Live**: ${rp(t.omzet)} (${t.cups.toLocaleString('id-ID')} cup + ${t.snack.toLocaleString('id-ID')} snack)`,
+      `- **Laba Bersih / EBITDA**: ${rp(t.netProfit)} (${t.netMarginPct}%) / ${rp(t.ebitda)}`,
+      `- **Sisa Modal CAPEX**: ${rp(t.paybackRemaining)} dari Rp100.000.000 (Payback ${t.paybackMonths} bulan)`,
+      `- **Benchmark Bulan-1**: Teramai Hari-${b.maxDay.day} (${b.maxDay.cups} cup, ${rp(b.maxDay.omzet)}) vs Tersepi Hari-${b.minDay.day} (${b.minDay.cups} cup, ${rp(b.minDay.omzet)})`,
+    ],
+    bar_ops: [
+      `- **Volume Hari-${ls.day} (Live POS)**: ${ls.cups} cup (T1:${ls.tier1}, T2:${ls.tier2}, T3:${ls.tier3}) + ${ls.snack} snack`,
+      `- **SOP Peak Hour**: Pre-batch milk base jug 2L (08.30 & 15.30), target 35 detik/cup`,
+      `- **Standar Rasio**: 70% Dine-in gelas kaca / 30% Takeaway cup + 25% konversi snack dapur`,
+    ],
+    supply_chain: [
+      `- **Alert Utama (${milk.code} ${milk.name})**: Variance **${milk.variancePct}%** (${milk.varianceQty} ${milk.unit}) -> **${milk.status}**`,
+      `- **Estimasi Kerugian Susu**: ${rp(milk.lossRp)} | Total susut 5 bahan kritis: ${rp(metrics.totalStockLossRp)}`,
+      `- **Aturan Ketat**: Toleransi maks ±3%; wajib cek keranjang Cup Rusak vs struk POS takeaway`,
+    ],
+    finance: [
+      `- **Omzet Akumulasi**: ${rp(t.omzet)} | **Total HPP**: ${rp(t.hppTotal)} | **Laba Kotor**: ${rp(t.grossProfit)} (${t.grossMarginPct}%)`,
+      `- **Sistem 3 Rekening**: Rek 1 Operasional | Rek 2 Sinking Fund ${rp(t.sinkingFund)}/bln | Rek 3 Laba Bersih ${rp(t.netProfit)}`,
+      `- **Live POS Hari-${ls.day}**: ${rp(ls.omzet)} (QRIS ${rp(ls.qris)} / Tunai ${rp(ls.tunai)}) | BEP Tunai 47 cup / BEP Penuh 63 cup`,
+    ],
+    data_eng: [
+      `- **Sumber Sinkron**: \`${metrics.source}\` + snapshot live (${ls.ordersCount} batch simulasi POS Hari-${ls.day})`,
+      `- **Integritas 6 Sheet**: \`01_CAPEX\` s/d \`06_LABA_RUGI\` aktif dengan rumus VLOOKUP, SUMIF, dan deteksi >3%`,
+      `- **Status Live**: ${t.cups.toLocaleString('id-ID')} cup terjual | Margin kotor ${t.grossMarginPct}%`,
+    ],
+  };
+
   return (
-    `Halo, gue ${agent.name.split(' ')[0]} (${agent.role}).\n\n` +
-    `**Mode demo**: server belum punya ANTHROPIC_API_KEY, jadi ini jawaban contoh supaya tampilan chat bisa dites.\n\n` +
-    `Lo bilang: "${lastUser.slice(0, 160)}"\n\n` +
-    `Setelah API key dipasang, gue bakal jawab sungguhan sesuai keahlian gue: ${agent.focus}.\n\n` +
-    `- Poin contoh pertama\n- Poin contoh kedua\n- Poin contoh ketiga`
+    `Halo, saya **${first}** (${agent.role}).\n\n` +
+    `**Mode Demo (Data Live Aktif)** — belum tersambung ke LLM, tetapi angka di bawah ini diambil real-time dari \`${metrics.source}\` & state POS:\n\n` +
+    `Pertanyaan Anda: _"${lastUser.slice(0, 140)}"_\n\n` +
+    (byDivision[agent.division] || []).join('\n')
   );
 }
 
@@ -112,6 +146,25 @@ app.get('/api/config', (req, res) => {
 
 app.get('/api/verify', requireAccess, (req, res) => res.json({ ok: true }));
 
+app.get('/api/cafe/metrics', requireAccess, (req, res) => {
+  res.json(getCafeMetrics());
+});
+
+app.post('/api/cafe/simulate', requireAccess, rateLimit, (req, res) => {
+  try {
+    const action = req.body?.action || 'order';
+    if (action === 'reset') {
+      return res.json(resetCafeState());
+    }
+    if (action !== 'order') {
+      return res.status(400).json({ error: 'Action tidak dikenal. Gunakan "order" atau "reset".' });
+    }
+    return res.json(simulateOrder(req.body || {}));
+  } catch (err) {
+    return res.status(err?.status || 400).json({ error: err?.message || 'Gagal memproses simulasi.' });
+  }
+});
+
 app.post('/api/chat', requireAccess, rateLimit, dailyCap, async (req, res) => {
   const agent = agentById(req.body?.agentId);
   if (!agent) return res.status(400).json({ error: 'Karyawan tidak ditemukan.' });
@@ -131,22 +184,25 @@ app.post('/api/chat', requireAccess, rateLimit, dailyCap, async (req, res) => {
 
   let closed = false;
   let stream = null;
+  const ac = new AbortController();
   res.on('close', () => {
     closed = true;
-    if (stream && !res.writableFinished) stream.abort();
+    if (!res.writableFinished) {
+      ac.abort();
+      if (stream) stream.abort();
+    }
   });
 
   try {
     if (DEMO) {
-      const words = demoReply(agent, messages[messages.length - 1].content).split(/(\s+)/);
+      const metrics = getCafeMetrics();
+      const words = demoReply(agent, messages[messages.length - 1].content, metrics).split(/(\s+)/);
       for (const w of words) {
         if (closed) return;
         send({ t: w });
-        await sleep(25);
+        await sleep(18);
       }
     } else {
-      const ac = new AbortController();
-      res.on('close', () => { if (!res.writableFinished) ac.abort(); });
       const modelFor = (a) => (a.leader ? MODEL_LEADER : MODEL_TEAM);
 
       // Satu pintu untuk semua pemanggilan model (lokal atau Claude)
@@ -192,8 +248,8 @@ if (existsSync(dist)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`Kantor AI API jalan di http://localhost:${PORT}`);
-  console.log(DEMO ? 'Mode: DEMO (tanpa ANTHROPIC_API_KEY)' : `Mode: LIVE  leader=${MODEL_LEADER}  tim=${MODEL_TEAM}${USES_LOCAL ? `  (model lokal: ${localBase()})` : ''}`);
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`Kantor AI API jalan di http://127.0.0.1:${PORT} (lokal saja)`);
+  console.log(DEMO ? 'Mode: DEMO (tanpa ANTHROPIC_API_KEY, data live Excel aktif)' : `Mode: LIVE  leader=${MODEL_LEADER}  tim=${MODEL_TEAM}${USES_LOCAL ? `  (model lokal: ${localBase()})` : ''}`);
   console.log(ACCESS_CODE ? 'Kode akses: aktif' : 'Kode akses: TIDAK aktif (isi ACCESS_CODE sebelum dipublikasi)');
 });

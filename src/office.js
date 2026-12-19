@@ -8,6 +8,7 @@ export const ROOM_D = 8;
 export const PITCH_X = 12.5;
 export const PITCH_Z = 10.5;
 export const WALL_H = 3.6;
+export const PANTRY_POS = { x: PITCH_X, z: 0.5 * PITCH_Z };
 const FLOOR_TOP = 0.1;
 
 function tint(hex, amount) {
@@ -94,7 +95,7 @@ function addSeat(inner, chars, agent, x, z, opts) {
 function buildDivisionRoom(div, scene, chars) {
   const room = new THREE.Group();
   const cx = (div.col - 1) * PITCH_X;
-  const cz = (div.row - 1) * PITCH_Z;
+  const cz = (div.row - 0.5) * PITCH_Z;
   room.position.set(cx, 0, cz);
   const inner = new THREE.Group();
   inner.position.y = FLOOR_TOP;
@@ -106,16 +107,24 @@ function buildDivisionRoom(div, scene, chars) {
   const members = agentsOf(div.id);
   const leader = members.find((m) => m.leader);
   const team = members.filter((m) => !m.leader);
-  const glowColors = { proposal: '#cfe0ff', ads: '#ffd9bd', social: '#ffd0e6', qa: '#c9f2dc', dev: '#1f2a44', reporting: '#c8f3ee', account: '#fff0c4', finance: '#d9e2f2' };
+  const glowColors = {
+    coo: '#93c5fd',
+    bar_ops: '#fdba74',
+    supply_chain: '#6ee7b7',
+    finance: '#fde68a',
+    data_eng: '#c4b5fd',
+  };
   const lc = glowColors[div.id] || '#8ec5ff';
 
   if (leader) {
-    // tim 4 orang: leader di belakang, 3 anggota satu baris
     const L = addSeat(inner, chars, leader, 0, -3.0, { deskW: 2.6, deskD: 1.3, color: div.color, index: 0, laptopColor: lc });
     L.ch.roams = true;
-    L.ch.roamPath = [[1.75, -3.0], [1.75, 3.0]];
+    L.ch.roamPath = team.length === 2
+      ? [[1.7, -3.0], [1.7, -0.6], [0, -0.6], [0, 2.8]]
+      : [[1.75, -3.0], [1.75, 2.8]];
+    const xs = team.length === 1 ? [0] : team.length === 2 ? [-2.1, 2.1] : [-3.4, 0, 3.4];
     team.forEach((m, i) => {
-      addSeat(inner, chars, m, [-3.4, 0, 3.4][i], 0.3, { deskW: 2.2, deskD: 1.2, color: div.color, index: i + 1, laptopColor: lc });
+      addSeat(inner, chars, m, xs[i], 0.3, { deskW: 2.2, deskD: 1.2, color: div.color, index: i + 1, laptopColor: lc });
     });
     place(inner, F.clock(), 0, 2.3, -ROOM_D / 2 + 0.05);
     place(inner, F.plant(1), -4.3, 0, 3.3);
@@ -131,45 +140,35 @@ function buildDivisionRoom(div, scene, chars) {
     place(inner, F.plant(1.1), 4.3, 0, 3.3);
   }
 
-  // properti khas divisi
+  // properti khas divisi (tata letak bebas benturan)
   const wallZ = -ROOM_D / 2 + 0.2;
   switch (div.id) {
-    case 'proposal':
-      place(inner, F.whiteboard(2.6, 1.3), -3.3, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.bookshelf(2.2, 2.1), 3.3, 0, wallZ + 0.1);
-      break;
-    case 'ads':
-      place(inner, F.whiteboard(2.6, 1.3), -3.3, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.bookshelf(2.2, 2.1), 3.3, 0, wallZ + 0.1);
-      place(inner, F.megaphone(), 4.0, 1.4, 3.5, -0.5);
-      break;
-    case 'social':
-      place(inner, F.whiteboard(2.6, 1.3), -3.3, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.ringLight(), -4.2, 0, 2.6, 0.5);
-      place(inner, F.bookshelf(2.2, 2.1), 3.3, 0, wallZ + 0.1);
-      break;
-    case 'qa':
-      place(inner, F.whiteboard(2.6, 1.3), -3.3, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.deviceShelf(), 3.3, 0, wallZ + 0.2);
-      break;
-    case 'dev':
-      place(inner, F.whiteboard(2.6, 1.3), -3.3, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.serverRack(), 3.9, 0, -3.2);
-      break;
-    case 'reporting':
+    case 'coo':
       place(inner, F.chartWall(3.6, 1.9), -2.8, 1.75, -ROOM_D / 2 + 0.06);
-      place(inner, F.bookshelf(2.2, 2.1), 3.5, 0, wallZ + 0.1);
+      place(inner, F.whiteboard(2.2, 1.2), 1.9, 1.75, -ROOM_D / 2 + 0.06);
+      place(inner, F.bookshelf(2.0, 2.1), 3.6, 0, wallZ + 0.1);
       break;
-    case 'account':
-      place(inner, F.sofa(2.6), -3.3, 0, -3.3);
-      place(inner, F.table(1.4, 0.9), -3.3, 0, -1.9);
-      place(inner, F.whiteboard(2.4, 1.2), 3.3, 1.75, -ROOM_D / 2 + 0.06);
+    case 'bar_ops':
+      place(inner, F.coffeeMachine(), -3.6, 0, -3.4);
+      place(inner, F.waterCooler(), -4.3, 0, -2.0);
+      place(inner, F.whiteboard(2.4, 1.25), -2.4, 1.8, -ROOM_D / 2 + 0.06);
+      place(inner, F.deviceShelf(), 3.4, 0, wallZ + 0.2);
+      break;
+    case 'supply_chain':
+      place(inner, F.whiteboard(2.6, 1.3), -2.8, 1.75, -ROOM_D / 2 + 0.06);
+      place(inner, F.bookshelf(2.2, 2.1), 3.3, 0, wallZ + 0.1);
+      place(inner, F.filingCabinet(), -3.9, 0, -2.2);
       break;
     case 'finance':
       place(inner, F.safe(), 3.8, 0, -3.3);
       place(inner, F.filingCabinet(), -3.8, 0, -3.5);
       place(inner, F.filingCabinet(), -3.0, 0, -3.5);
-      place(inner, F.calculator(), 0.9, 0, -0.55);
+      place(inner, F.calculator(), 0.85, 0, -2.0);
+      break;
+    case 'data_eng':
+      place(inner, F.serverRack(), 3.9, 0, -3.2);
+      place(inner, F.chartWall(3.6, 1.9), -2.8, 1.75, -ROOM_D / 2 + 0.06);
+      place(inner, F.whiteboard(2.2, 1.2), 1.9, 1.75, -ROOM_D / 2 + 0.06);
       break;
     default:
   }
@@ -180,7 +179,7 @@ function buildDivisionRoom(div, scene, chars) {
 
 function buildLounge(scene) {
   const room = new THREE.Group();
-  room.position.set(PITCH_X, 0, PITCH_Z);
+  room.position.set(PANTRY_POS.x, 0, PANTRY_POS.z);
   const inner = new THREE.Group();
   inner.position.y = FLOOR_TOP;
   room.add(inner);
@@ -203,9 +202,9 @@ export function buildOffice(scene) {
   const chars = [];
   const rooms = new Map();
 
-  // lantai koridor / dasar
+  // lantai koridor / dasar (grid 3x2)
   const baseW = PITCH_X * 2 + ROOM_W + 5;
-  const baseD = PITCH_Z * 2 + ROOM_D + 5;
+  const baseD = PITCH_Z + ROOM_D + 5;
   const base = box(baseW, 0.4, baseD, '#d3dbe6', 0, -0.3, 0);
   base.castShadow = false;
   scene.add(base);
@@ -220,6 +219,9 @@ export function buildOffice(scene) {
     lane.castShadow = false;
     scene.add(lane);
   }
+  const hLane = box(baseW - 2, 0.02, 0.12, '#c2ccda', 0, -0.09, 0);
+  hLane.castShadow = false;
+  scene.add(hLane);
 
   DIVISIONS.forEach((d) => rooms.set(d.id, buildDivisionRoom(d, scene, chars)));
   buildLounge(scene);
@@ -227,8 +229,8 @@ export function buildOffice(scene) {
   const bounds = {
     minX: -(PITCH_X + ROOM_W / 2),
     maxX: PITCH_X + ROOM_W / 2,
-    minZ: -(PITCH_Z + ROOM_D / 2),
-    maxZ: PITCH_Z + ROOM_D / 2,
+    minZ: -(0.5 * PITCH_Z + ROOM_D / 2),
+    maxZ: 0.5 * PITCH_Z + ROOM_D / 2,
   };
 
   const byId = new Map(chars.map((c) => [c.agent.id, c]));
